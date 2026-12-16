@@ -1,0 +1,61 @@
+# Quản lý version schema database (giống Git cho DB: up, down/rollback, version)
+services:
+  migrate-user:
+    image: migrate/migrate:v4.17.1
+    container_name: ecommerce-migrate-user
+    volumes:
+      - ../../services/user-service/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path=/migrations",
+        "-database=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/user_db?sslmode=disable"
+      ]
+    networks:
+      - ecommerce-net
+
+  migrate-order:
+    image: migrate/migrate:v4.17.1
+    container_name: ecommerce-migrate-order
+    volumes:
+      - ../../services/order-service/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path=/migrations",
+        "-database=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/order_db?sslmode=disable"
+      ]
+    networks:
+      - ecommerce-net
+
+  migrate-payment:
+    image: migrate/migrate:v4.17.1
+    container_name: ecommerce-migrate-payment
+    volumes:
+      - ../../services/payment-service/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path=/migrations",
+        "-database=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/payment_db?sslmode=disable"
+      ]
+    networks:
+      - ecommerce-net
+
+  migrate-test:
+    image: migrate/migrate:v4.17.1
+    container_name: ecommerce-migrate-test
+    volumes:
+      - ../../services/test/migrations:/migrations:ro
+    entrypoint:
+      [
+        "migrate",
+        "-path=/migrations",
+        "-database=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/test?sslmode=disable"
+      ]
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    external: true

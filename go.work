@@ -1,0 +1,13 @@
+go 1.23
+
+use (
+	./pkg
+	./proto
+	./services/api-gateway
+	./services/user-service
+	./services/product-service
+	./services/order-service
+	./services/payment-service
+	./services/notification-service
+	./services/test
+)

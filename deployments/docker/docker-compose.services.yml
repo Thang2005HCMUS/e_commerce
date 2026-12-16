@@ -1,0 +1,139 @@
+# Các Go Microservices lõi (chỉ chạy sau khi đã viết Dockerfile cho từng service trong ../../services/<service-name>/)
+services:
+  api-gateway:
+    build:
+      context: ../..
+      dockerfile: services/api-gateway/Dockerfile
+    container_name: ecommerce-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      HTTP_PORT: "8080"
+      REDIS_ADDR: "redis:6379"
+      USER_SERVICE_ADDR: "user-service:50051"
+      PRODUCT_SERVICE_ADDR: "product-service:50052"
+      ORDER_SERVICE_ADDR: "order-service:50053"
+      PAYMENT_SERVICE_ADDR: "payment-service:50054"
+      JWT_SECRET: ${JWT_SECRET:-super-secret-dev-key}
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+    networks:
+      - ecommerce-net
+
+  user-service:
+    build:
+      context: ../..
+      dockerfile: services/user-service/Dockerfile
+    container_name: ecommerce-user-service
+    restart: unless-stopped
+    ports:
+      - "50051:50051"
+      - "9091:9091" # Prometheus metrics
+    environment:
+      GRPC_PORT: "50051"
+      METRICS_PORT: "9091"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/user_db?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      JWT_SECRET: ${JWT_SECRET:-super-secret-dev-key}
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  product-service:
+    build:
+      context: ../..
+      dockerfile: services/product-service/Dockerfile
+    container_name: ecommerce-product-service
+    restart: unless-stopped
+    ports:
+      - "50052:50052"
+      - "9092:9092" # Prometheus metrics
+    environment:
+      GRPC_PORT: "50052"
+      METRICS_PORT: "9092"
+      MONGO_URI: "mongodb://${MONGO_USER:-root}:${MONGO_PASSWORD:-root}@mongo:27017/product_db?authSource=admin"
+      REDIS_ADDR: "redis:6379"
+      MINIO_ENDPOINT: "minio:9000"
+      MINIO_ACCESS_KEY: ${MINIO_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_PASSWORD:-minioadmin}
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  order-service:
+    build:
+      context: ../..
+      dockerfile: services/order-service/Dockerfile
+    container_name: ecommerce-order-service
+    restart: unless-stopped
+    ports:
+      - "50053:50053"
+      - "9093:9093" # Prometheus metrics
+    environment:
+      GRPC_PORT: "50053"
+      METRICS_PORT: "9093"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/order_db?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      PRODUCT_SERVICE_ADDR: "product-service:50052"
+      KAFKA_BROKERS: "kafka:29092"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  payment-service:
+    build:
+      context: ../..
+      dockerfile: services/payment-service/Dockerfile
+    container_name: ecommerce-payment-service
+    restart: unless-stopped
+    ports:
+      - "50054:50054"
+      - "9094:9094" # Prometheus metrics
+    environment:
+      GRPC_PORT: "50054"
+      METRICS_PORT: "9094"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/payment_db?sslmode=disable"
+      KAFKA_BROKERS: "kafka:29092"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  notification-service:
+    build:
+      context: ../..
+      dockerfile: services/notification-service/Dockerfile
+    container_name: ecommerce-notification-service
+    restart: unless-stopped
+    ports:
+      - "9095:9095" # Prometheus metrics
+    environment:
+      METRICS_PORT: "9095"
+      KAFKA_BROKERS: "kafka:29092"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  test-service:
+    build:
+      context: ../..
+      dockerfile: services/test/Dockerfile
+    container_name: ecommerce-test-service
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      HTTP_PORT: "8088"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/test?sslmode=disable"
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    external: true
