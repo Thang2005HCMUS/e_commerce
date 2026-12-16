@@ -1,0 +1,6 @@
+.git
+.github
+deployments
+*.md
+Makefile
+go.work
