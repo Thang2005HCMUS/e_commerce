@@ -5,9 +5,15 @@ WORKDIR /app
 
 RUN apk add --no-cache git ca-certificates
 
-COPY . .
+COPY pkg/go.mod pkg/go.sum* ./pkg/
+COPY services/test/go.mod services/test/go.sum* ./services/test/
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /app/bin/test-service ./services/test/cmd/main.go
+RUN cd /app/services/test && go mod download
+
+COPY pkg/ ./pkg/
+COPY services/test/ ./services/test/
+
+RUN cd /app/services/test && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/test-service ./cmd/main.go
 
 # Runtime stage
 FROM alpine:3.20

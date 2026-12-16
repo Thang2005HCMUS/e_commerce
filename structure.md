@@ -71,8 +71,9 @@ Chạy hoàn toàn qua Docker Compose (có thể tách thành profile `obs` đ�
 | :--- | :--- | :--- | :--- |
 | **Mailpit** | Fake SMTP Server để nhận và xem email xác nhận đơn hàng ngay trên trình duyệt. | `axllent/mailpit:latest` | Cực nhẹ, không cần cấu hình Gmail thật. Xem email tại port `8025`. |
 | **MinIO** *(Tùy chọn)* | Lưu trữ ảnh sản phẩm (giả lập AWS S3 ở local). | `minio/minio:latest` | Có Web UI upload/xem ảnh, code dùng AWS SDK v2 chuẩn. |
+| **Elasticsearch** | Full-text search & lọc sản phẩm (đồng bộ từ `product-service`). | `docker.elastic.co/elasticsearch/elasticsearch:8.13.4` | Chạy `single-node`, tắt security ở local, port `9200`. |
 
-> **Các thành phần đã lược bỏ:** Elasticsearch (dùng MongoDB text index cho gọn), Kubernetes (toàn bộ chạy qua `docker-compose.yml`), Kong/Traefik (tự viết `api-gateway` bằng Go sẽ học được nhiều hơn).
+> **Các thành phần đã lược bỏ:** Kubernetes (toàn bộ chạy qua `docker-compose.yml`), Kong/Traefik (tự viết `api-gateway` bằng Go sẽ học được nhiều hơn).
 
 ---
 
