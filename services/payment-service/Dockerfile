@@ -15,7 +15,7 @@ COPY pkg/ ./pkg/
 COPY proto/ ./proto/
 COPY services/payment-service/ ./services/payment-service/
 
-RUN cd /app/services/payment-service && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/payment-service ./cmd/main.go
+RUN cd /app/services/payment-service && go mod tidy && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/payment-service ./cmd/main.go
 
 # Runtime stage
 FROM alpine:3.20

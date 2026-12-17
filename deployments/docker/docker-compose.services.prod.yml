@@ -1,0 +1,126 @@
+# Go Microservices - Môi trường PROD (chạy từ image đã build sẵn & gắn version trong .env)
+services:
+  api-gateway:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-api-gateway-prod:${API_GATEWAY_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-api-gateway-prod
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      HTTP_PORT: "8080"
+      REDIS_ADDR: "redis:6379"
+      USER_SERVICE_ADDR: "user-service:50051"
+      PRODUCT_SERVICE_ADDR: "product-service:50052"
+      ORDER_SERVICE_ADDR: "order-service:50053"
+      PAYMENT_SERVICE_ADDR: "payment-service:50054"
+      JWT_SECRET: ${JWT_SECRET}
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+    networks:
+      - ecommerce-net
+
+  user-service:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-user-service-prod:${USER_SERVICE_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-user-service-prod
+    restart: always
+    ports:
+      - "50051:50051"
+      - "9091:9091"
+    environment:
+      GRPC_PORT: "50051"
+      METRICS_PORT: "9091"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/user_db?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      JWT_SECRET: ${JWT_SECRET}
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  product-service:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-product-service-prod:${PRODUCT_SERVICE_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-product-service-prod
+    restart: always
+    ports:
+      - "50052:50052"
+      - "9102:9092"
+    environment:
+      GRPC_PORT: "50052"
+      METRICS_PORT: "9092"
+      MONGO_URI: "mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/product_db?authSource=admin"
+      REDIS_ADDR: "redis:6379"
+      MINIO_ENDPOINT: "minio:9000"
+      MINIO_ACCESS_KEY: ${MINIO_USER}
+      MINIO_SECRET_KEY: ${MINIO_PASSWORD}
+      ELASTICSEARCH_ADDR: "http://elasticsearch:9200"
+      KAFKA_BROKERS: "kafka:29092"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  order-service:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-order-service-prod:${ORDER_SERVICE_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-order-service-prod
+    restart: always
+    ports:
+      - "50053:50053"
+      - "9093:9093"
+    environment:
+      GRPC_PORT: "50053"
+      METRICS_PORT: "9093"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/order_db?sslmode=disable"
+      REDIS_ADDR: "redis:6379"
+      PRODUCT_SERVICE_ADDR: "product-service:50052"
+      KAFKA_BROKERS: "kafka:29092"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  payment-service:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-payment-service-prod:${PAYMENT_SERVICE_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-payment-service-prod
+    restart: always
+    ports:
+      - "50054:50054"
+      - "9094:9094"
+    environment:
+      GRPC_PORT: "50054"
+      METRICS_PORT: "9094"
+      POSTGRES_DSN: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/payment_db?sslmode=disable"
+      KAFKA_BROKERS: "kafka:29092"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  notification-service:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-notification-service-prod:${NOTIFICATION_SERVICE_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-notification-service-prod
+    restart: always
+    ports:
+      - "9095:9095"
+    environment:
+      METRICS_PORT: "9095"
+      KAFKA_BROKERS: "kafka:29092"
+      SMTP_HOST: "mailpit"
+      SMTP_PORT: "1025"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
+    networks:
+      - ecommerce-net
+
+  web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/thangdoan}/e-commerce-web-prod:${WEB_VERSION:-${APP_VERSION:-latest}}
+    container_name: e-commerce-web-prod
+    restart: always
+    ports:
+      - "3001:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    external: true

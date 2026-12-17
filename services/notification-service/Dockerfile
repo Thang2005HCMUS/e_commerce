@@ -13,7 +13,7 @@ RUN cd /app/services/notification-service && go mod download
 COPY pkg/ ./pkg/
 COPY services/notification-service/ ./services/notification-service/
 
-RUN cd /app/services/notification-service && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/notification-service ./cmd/main.go
+RUN cd /app/services/notification-service && go mod tidy && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/notification-service ./cmd/main.go
 
 # Runtime stage
 FROM alpine:3.20

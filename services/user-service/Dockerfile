@@ -15,7 +15,7 @@ COPY pkg/ ./pkg/
 COPY proto/ ./proto/
 COPY services/user-service/ ./services/user-service/
 
-RUN cd /app/services/user-service && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/user-service ./cmd/main.go
+RUN cd /app/services/user-service && go mod tidy && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/user-service ./cmd/main.go
 
 # Runtime stage
 FROM alpine:3.20

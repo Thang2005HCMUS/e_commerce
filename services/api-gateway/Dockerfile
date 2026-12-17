@@ -17,7 +17,7 @@ COPY pkg/ ./pkg/
 COPY proto/ ./proto/
 COPY services/api-gateway/ ./services/api-gateway/
 
-RUN cd /app/services/api-gateway && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/api-gateway ./cmd/main.go
+RUN cd /app/services/api-gateway && go mod tidy && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/api-gateway ./cmd/main.go
 
 # Runtime stage
 FROM alpine:3.20

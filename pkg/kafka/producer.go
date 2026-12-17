@@ -40,10 +40,20 @@ func (p *Producer) Publish(ctx context.Context, key string, payload any) error {
 		Time:  time.Now().UTC(),
 	}
 
-	if err := p.writer.WriteMessages(ctx, msg); err != nil {
-		return fmt.Errorf("write kafka message: %w", err)
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if err := p.writer.WriteMessages(ctx, msg); err != nil {
+			lastErr = err
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(300 * time.Millisecond):
+				continue
+			}
+		}
+		return nil
 	}
-	return nil
+	return fmt.Errorf("write kafka message: %w", lastErr)
 }
 
 // Close flushes pending messages and closes the underlying writer.

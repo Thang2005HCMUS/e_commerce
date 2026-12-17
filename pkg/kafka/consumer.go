@@ -3,7 +3,6 @@ package kafka
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -45,7 +44,16 @@ func (c *Consumer) Consume(ctx context.Context, handler MessageHandler) error {
 			if errors.Is(err, context.Canceled) {
 				return nil
 			}
-			return fmt.Errorf("fetch kafka message: %w", err)
+			c.logger.Warn("kafka fetch error, retrying...",
+				slog.String("topic", c.reader.Config().Topic),
+				slog.Any("error", err),
+			)
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-time.After(2 * time.Second):
+				continue
+			}
 		}
 
 		if err := handler(ctx, msg); err != nil {

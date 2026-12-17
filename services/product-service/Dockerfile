@@ -15,7 +15,7 @@ COPY pkg/ ./pkg/
 COPY proto/ ./proto/
 COPY services/product-service/ ./services/product-service/
 
-RUN cd /app/services/product-service && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/product-service ./cmd/main.go
+RUN cd /app/services/product-service && go mod tidy && CGO_ENABLED=0 GOOS=linux go build -o /app/bin/product-service ./cmd/main.go
 
 # Runtime stage
 FROM alpine:3.20

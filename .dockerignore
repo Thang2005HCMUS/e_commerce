@@ -4,3 +4,5 @@ deployments
 *.md
 Makefile
 go.work
+web/node_modules
+web/dist
